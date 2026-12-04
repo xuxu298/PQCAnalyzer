@@ -5,7 +5,12 @@ from __future__ import annotations
 import logging
 import time
 
-from src.benchmarker.models import KEMBenchmarkResult, SignBenchmarkResult, TimingStats
+from src.benchmarker.models import (
+    DILITHIUM_TO_ML_DSA,
+    KEMBenchmarkResult,
+    SignBenchmarkResult,
+    TimingStats,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -237,7 +242,7 @@ def bench_sign_keygen_pqc(
     available = oqs.get_enabled_sig_mechanisms()
 
     for algo in sig_algos:
-        name_variants = [algo, algo.replace("Dilithium", "ML-DSA-")]
+        name_variants = [algo, DILITHIUM_TO_ML_DSA[algo]]
         actual_name = None
         for name in name_variants:
             if name in available:

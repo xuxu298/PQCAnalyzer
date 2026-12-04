@@ -21,6 +21,7 @@ def bench_kem_encaps_classical(
         from cryptography.hazmat.primitives.asymmetric import rsa, padding, ec
         from cryptography.hazmat.primitives import hashes
         from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
         # RSA-2048 encrypt/decrypt (simulating KEM via OAEP)
         try:
@@ -75,13 +76,16 @@ def bench_kem_encaps_classical(
                 iterations, warmup,
             )
 
-            shared = priv_a.exchange(ECDH(), pub_b)
+            # ECDH has no ciphertext: what goes on the wire is the public share.
+            public_share = pub_a.public_bytes(
+                Encoding.X962, PublicFormat.UncompressedPoint,
+            )
             results.append(KEMBenchmarkResult(
                 algorithm="ECDH-P256",
                 iterations=iterations,
                 encaps=TimingStats.from_samples(enc_samples),
                 decaps=TimingStats.from_samples(dec_samples),
-                ciphertext_bytes=len(shared),
+                ciphertext_bytes=len(public_share),
             ))
         except Exception as e:
             logger.warning("ECDH-P256 encaps benchmark failed: %s", e)
@@ -104,13 +108,13 @@ def bench_kem_encaps_classical(
                 iterations, warmup,
             )
 
-            shared = priv_a.exchange(pub_b)
+            public_share = pub_a.public_bytes(Encoding.Raw, PublicFormat.Raw)
             results.append(KEMBenchmarkResult(
                 algorithm="X25519",
                 iterations=iterations,
                 encaps=TimingStats.from_samples(enc_samples),
                 decaps=TimingStats.from_samples(dec_samples),
-                ciphertext_bytes=len(shared),
+                ciphertext_bytes=len(public_share),
             ))
         except Exception as e:
             logger.warning("X25519 encaps benchmark failed: %s", e)

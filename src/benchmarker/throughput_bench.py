@@ -11,11 +11,13 @@ logger = logging.getLogger(__name__)
 def measure_ops_per_second(func, duration_seconds: float = 5.0) -> float:
     """Run func() continuously for duration_seconds and return ops/sec."""
     count = 0
-    deadline = time.perf_counter() + duration_seconds
+    start = time.perf_counter()
+    deadline = start + duration_seconds
     while time.perf_counter() < deadline:
         func()
         count += 1
-    elapsed = duration_seconds  # approximate
+    # The last call can finish after the deadline, so use the real elapsed time.
+    elapsed = time.perf_counter() - start
     return count / elapsed if elapsed > 0 else 0.0
 
 
