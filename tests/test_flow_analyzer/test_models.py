@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import pytest
+from pydantic import ValidationError
 
 from src.flow_analyzer.models import (
     RETENTION_WEIGHT,
@@ -62,5 +63,5 @@ def test_crypto_primitive_defaults() -> None:
 
 
 def test_crypto_primitive_rejects_unknown_fields() -> None:
-    with pytest.raises(Exception):  # pydantic ValidationError
+    with pytest.raises(ValidationError):
         CryptoPrimitive(kex_algorithm="X25519", bogus="nope")  # type: ignore[call-arg]

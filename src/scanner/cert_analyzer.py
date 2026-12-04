@@ -419,7 +419,10 @@ class CertAnalyzer:
             info.public_key_algorithm = "Ed448"
             info.public_key_size = 448
         else:
-            info.public_key_algorithm = type(pub_key).__name__
+            # Newer `cryptography` releases load ML-DSA keys; name them by OID too.
+            info.public_key_algorithm = _PQ_SIGNATURE_OIDS.get(
+                _key_algorithm_oid(cert), type(pub_key).__name__
+            )
             info.public_key_size = 0
 
         # Signature algorithm

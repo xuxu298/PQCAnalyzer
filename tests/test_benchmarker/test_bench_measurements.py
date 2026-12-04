@@ -72,7 +72,8 @@ def test_pqc_handshake_counts_public_key_and_ciphertext(fake_oqs):
 def test_classical_handshake_reports_total_bytes():
     results = bench_tls_handshake_classical(iterations=1, warmup=0)
 
-    assert results
+    # RSA used to be dropped: PSS.AUTO is only valid when verifying.
+    assert [r.kex_algorithm for r in results] == ["ECDHE-P256", "X25519", "RSA-2048"]
     for result in results:
         assert result.to_dict()["total_bytes"] == result.kex_bytes + result.auth_bytes > 0
 

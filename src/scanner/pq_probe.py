@@ -172,7 +172,7 @@ def _probe_one(
             # per recv(), so a server trickling a byte at a time could hold the
             # probe open indefinitely.
             record = _read_record(sock, deadline=time.monotonic() + timeout)
-    except (socket.timeout, OSError) as exc:
+    except (TimeoutError, OSError) as exc:
         return ProbeResult(None, False, error=str(exc))
 
     if not record:

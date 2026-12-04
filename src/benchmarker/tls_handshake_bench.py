@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
@@ -61,10 +61,10 @@ def bench_tls_handshake_classical(
     results: list[HandshakeResult] = []
 
     try:
-        from cryptography.hazmat.primitives.asymmetric import ec, rsa, padding, ed25519
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa
         from cryptography.hazmat.primitives.asymmetric.ec import ECDH
         from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
-        from cryptography.hazmat.primitives import hashes
 
         msg = b"TLS handshake test"
 
@@ -131,7 +131,7 @@ def bench_tls_handshake_classical(
             ct = rsa_pub.encrypt(b"\x00" * 32, oaep)
             kex_time = _bench_func(lambda: rsa_key.decrypt(ct, oaep), iterations, warmup)
 
-            pss = padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.AUTO)
+            pss = padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.DIGEST_LENGTH)
             sig = rsa_key.sign(msg, pss, hashes.SHA256())
             auth_time = _bench_func(lambda: rsa_pub.verify(sig, msg, pss, hashes.SHA256()), iterations, warmup)
 

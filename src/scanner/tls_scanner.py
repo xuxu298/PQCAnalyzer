@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import socket
-import contextlib
 import ssl
 import time
 import warnings
@@ -22,7 +22,7 @@ from src.scanner.models import (
     TLSInfo,
 )
 from src.scanner.pq_probe import probe_x25519mlkem768
-from src.utils.constants import RiskLevel, ScanType, TLS_VERSIONS
+from src.utils.constants import TLS_VERSIONS, RiskLevel, ScanType
 from src.utils.crypto_db import get_algorithm_db
 from src.utils.i18n import t
 
@@ -95,7 +95,7 @@ class TLSScanner:
                     for c in tls_info.certificate_chain
                 ],
             }
-        except socket.timeout:
+        except TimeoutError:
             result.status = ScanStatus.TIMEOUT
             result.error_message = t(
                 "scan_timeout", target=target, timeout=self.config.timeout_ms
