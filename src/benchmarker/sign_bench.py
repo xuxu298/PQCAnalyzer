@@ -6,7 +6,7 @@ import logging
 import time
 
 from src.benchmarker.keygen_bench import _measure_iterations
-from src.benchmarker.models import SignBenchmarkResult, TimingStats
+from src.benchmarker.models import DILITHIUM_TO_ML_DSA, SignBenchmarkResult, TimingStats
 
 logger = logging.getLogger(__name__)
 
@@ -142,8 +142,8 @@ def bench_sign_pqc(
 
     for algo in sig_algos:
         name_variants = [algo]
-        if "Dilithium" in algo:
-            name_variants.append(algo.replace("Dilithium", "ML-DSA-"))
+        if algo in DILITHIUM_TO_ML_DSA:
+            name_variants.append(DILITHIUM_TO_ML_DSA[algo])
         actual_name = None
         for name in name_variants:
             if name in available:

@@ -6,6 +6,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import uuid4
 
+# liboqs names before and after FIPS 204 (the number is not carried over).
+DILITHIUM_TO_ML_DSA = {
+    "Dilithium2": "ML-DSA-44",
+    "Dilithium3": "ML-DSA-65",
+    "Dilithium5": "ML-DSA-87",
+}
+
 
 @dataclass
 class TimingStats:

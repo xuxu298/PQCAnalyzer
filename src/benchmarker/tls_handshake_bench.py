@@ -22,7 +22,10 @@ class HandshakeResult:
     total_time_ms: float = 0.0
     kex_bytes: int = 0
     auth_bytes: int = 0
-    total_bytes: int = 0
+
+    @property
+    def total_bytes(self) -> int:
+        return self.kex_bytes + self.auth_bytes
 
     def to_dict(self) -> dict:
         return {
@@ -178,6 +181,7 @@ def bench_tls_handshake_pqc(
             # KEX: ML-KEM encaps
             kem = oqs.KeyEncapsulation(kem_name)
             pub = kem.generate_keypair()
+            ciphertext, _ = kem.encap_secret(pub)
 
             kex_times: list[float] = []
             for _ in range(warmup):
@@ -210,7 +214,7 @@ def bench_tls_handshake_pqc(
                 kex_time_ms=kex_time,
                 auth_time_ms=auth_time,
                 total_time_ms=kex_time + auth_time,
-                kex_bytes=len(pub),
+                kex_bytes=len(pub) + len(ciphertext),
                 auth_bytes=len(signature),
             ))
         except Exception as e:
@@ -224,6 +228,7 @@ def bench_tls_handshake_pqc(
             # Hybrid KEX = X25519 + ML-KEM
             kem = oqs.KeyEncapsulation(kem_name)
             pqc_pub = kem.generate_keypair()
+            pqc_ciphertext, _ = kem.encap_secret(pqc_pub)
             x_priv = X25519PrivateKey.generate()
             x_peer = X25519PrivateKey.generate().public_key()
 
@@ -240,7 +245,7 @@ def bench_tls_handshake_pqc(
                 iterations=iterations,
                 kex_time_ms=kex_time,
                 total_time_ms=kex_time,
-                kex_bytes=32 + len(pqc_pub),
+                kex_bytes=32 * 2 + len(pqc_pub) + len(pqc_ciphertext),
             ))
         except Exception as e:
             logger.warning("Hybrid TLS handshake bench failed: %s", e)
