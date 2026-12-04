@@ -177,7 +177,6 @@ class ConfigParser:
     def _parse_nginx(self, content: str, filepath: str) -> list[Finding]:
         """Parse nginx SSL configuration."""
         findings: list[Finding] = []
-        db = get_algorithm_db()
 
         # Extract ssl_protocols
         proto_value = _first_nginx_value(content, _NGINX_PROTOCOLS, quoted=False)
@@ -305,7 +304,6 @@ class ConfigParser:
     def _parse_generic(self, content: str, filepath: str) -> list[Finding]:
         """Try to extract crypto info from unknown config format."""
         findings: list[Finding] = []
-        db = get_algorithm_db()
 
         # Look for common cipher suite patterns
         cipher_patterns = [
