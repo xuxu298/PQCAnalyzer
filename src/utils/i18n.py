@@ -145,8 +145,8 @@ _STRINGS: dict[str, dict[Language, str]] = {
         "vi": "Kết quả đã lưu vào {path}",
     },
     "no_findings": {
-        "en": "No findings detected. System appears post-quantum safe.",
-        "vi": "Không phát hiện vấn đề. Hệ thống có vẻ an toàn hậu lượng tử.",
+        "en": "No findings detected. This does not confirm post-quantum readiness.",
+        "vi": "Không phát hiện vấn đề. Kết quả này chưa xác nhận hệ thống an toàn hậu lượng tử.",
     },
     # Redaction
     "redaction_warning": {
