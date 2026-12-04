@@ -102,6 +102,53 @@ def _haproxy_bind_ciphers(content: str):
             yield words[words.index("ciphers") + 1]
 
 
+# OpenSSL names static-RSA suites without a key-exchange prefix.
+_STATIC_RSA_SUITE = re.compile(
+    r"(?:AES(?:128|256)(?:-GCM)?-SHA(?:256|384)?|AES(?:128|256)-CCM8?"
+    r"|CAMELLIA(?:128|256)-SHA(?:256)?|ARIA(?:128|256)-GCM-SHA(?:256|384)"
+    r"|DES-CBC3-SHA|RC4-(?:SHA|MD5)|SEED-SHA|IDEA-CBC-SHA)"
+)
+_COMMENT = re.compile(r"(?:^|(?<=\s))#.*", re.MULTILINE)
+_APACHE_PROTOCOL = re.compile(r"^[ \t]*SSLProtocol[ \t]+(.+)$", re.MULTILINE | re.IGNORECASE)
+
+
+def _apache_disables_tls13(value: str) -> bool:
+    enabled = False
+    for token in value.lower().split():
+        if token.lstrip("+-") in ("all", "tlsv1.3"):
+            enabled = not token.startswith("-")
+    return not enabled
+
+
+def _haproxy_disables_tls13(line: str) -> bool:
+    words = line.lower().split()
+    if not words or not (
+        words[0] == "ssl-default-bind-options" or (words[0] == "bind" and "ssl" in words)
+    ):
+        return False
+    if any(w in ("no-tlsv13", "force-tlsv10", "force-tlsv11", "force-tlsv12") for w in words):
+        return True
+    if "ssl-max-ver" not in words[:-1]:
+        return False
+    return words[words.index("ssl-max-ver") + 1] != "tlsv1.3"
+
+
+def _no_tls13_finding(location: str) -> Finding:
+    """Hybrid ML-KEM groups only exist in TLS 1.3, so without it the key
+    exchange is classical whatever the library supports."""
+    return Finding(
+        component="Key Exchange",
+        algorithm="TLS 1.3 disabled",
+        risk_level=RiskLevel.CRITICAL,
+        quantum_vulnerable=True,
+        location=location,
+        replacement=["TLS 1.3 with X25519MLKEM768"],
+        migration_priority=1,
+        note="Without TLS 1.3 there is no post-quantum key exchange, so recorded traffic "
+             "can be decrypted later",
+    )
+
+
 class ConfigParser:
     """Parse server configuration files to extract cryptographic settings."""
 
@@ -178,10 +225,14 @@ class ConfigParser:
         """Parse nginx SSL configuration."""
         findings: list[Finding] = []
 
+        content = _COMMENT.sub("", content)
+
         # Extract ssl_protocols
         proto_value = _first_nginx_value(content, _NGINX_PROTOCOLS, quoted=False)
         if proto_value is not None:
             protocols = proto_value.strip().split()
+            if protocols and "tlsv1.3" not in (p.lower() for p in protocols):
+                findings.append(_no_tls13_finding(f"{filepath}, ssl_protocols directive"))
             for proto in protocols:
                 proto_clean = proto.strip()
                 if proto_clean.lower() in ("tlsv1", "tlsv1.0"):
@@ -261,6 +312,9 @@ class ConfigParser:
                     note=t("tls_deprecated_protocol", protocol="TLS 1.0"),
                 ))
 
+        if any(_apache_disables_tls13(m.group(1)) for m in _APACHE_PROTOCOL.finditer(content)):
+            findings.append(_no_tls13_finding(f"{filepath}, SSLProtocol directive"))
+
         # SSLCipherSuite
         cipher_match = re.search(
             r"SSLCipherSuite\s+(.+?)$", content, re.MULTILINE
@@ -275,6 +329,9 @@ class ConfigParser:
     def _parse_haproxy(self, content: str, filepath: str) -> list[Finding]:
         """Parse HAProxy SSL configuration."""
         findings: list[Finding] = []
+
+        if any(_haproxy_disables_tls13(line) for line in content.splitlines()):
+            findings.append(_no_tls13_finding(f"{filepath}, haproxy TLS version options"))
 
         # bind ... ssl ... ciphers <list>
         for cipher_string in _haproxy_bind_ciphers(content):
@@ -367,20 +424,21 @@ class ConfigParser:
                     ))
 
             # Check for RSA key exchange (no forward secrecy)
-            if cipher.startswith("RSA") and "RSA" not in seen:
-                # This means RSA key exchange, not ECDHE_RSA
-                if "ECDHE" not in cipher and "DHE" not in cipher:
-                    seen.add("RSA-KEX")
-                    findings.append(Finding(
-                        component="Key Exchange",
-                        algorithm="RSA key exchange",
-                        risk_level=RiskLevel.CRITICAL,
-                        quantum_vulnerable=True,
-                        location=f"{filepath}, {config_type} cipher config",
-                        replacement=["ECDHE", "X25519Kyber768"],
-                        migration_priority=1,
-                        note="RSA key exchange has no forward secrecy and is quantum vulnerable",
-                    ))
+            static_rsa = (cipher.startswith("RSA") and "DHE" not in cipher) or (
+                config_type != "generic" and _STATIC_RSA_SUITE.fullmatch(cipher)
+            )
+            if static_rsa and "RSA-KEX" not in seen:
+                seen.add("RSA-KEX")
+                findings.append(Finding(
+                    component="Key Exchange",
+                    algorithm="RSA key exchange",
+                    risk_level=RiskLevel.CRITICAL,
+                    quantum_vulnerable=True,
+                    location=f"{filepath}, {config_type} cipher config",
+                    replacement=["TLS 1.3 with X25519MLKEM768"],
+                    migration_priority=1,
+                    note="RSA key exchange has no forward secrecy and is quantum vulnerable",
+                ))
 
         return findings
 
