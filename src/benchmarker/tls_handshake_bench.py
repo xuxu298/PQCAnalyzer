@@ -131,7 +131,7 @@ def bench_tls_handshake_classical(
             ct = rsa_pub.encrypt(b"\x00" * 32, oaep)
             kex_time = _bench_func(lambda: rsa_key.decrypt(ct, oaep), iterations, warmup)
 
-            pss = padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.AUTO)
+            pss = padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.DIGEST_LENGTH)
             sig = rsa_key.sign(msg, pss, hashes.SHA256())
             auth_time = _bench_func(lambda: rsa_pub.verify(sig, msg, pss, hashes.SHA256()), iterations, warmup)
 

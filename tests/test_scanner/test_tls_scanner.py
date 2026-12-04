@@ -390,12 +390,27 @@ class TestChainRobustness:
 
     def test_pq_key_cert_is_reported_not_fatal(self):
         inter = _leaf_der(_rsa_key(), cn="PQ CA", issuer_key=_rsa_key(), issuer_cn="Root")
-        assert inter.count(self.RSA_OID) == 1
-        pq = inter.replace(self.RSA_OID, self.MLDSA65_OID)
+        # RSA carries a NULL parameter, ML-DSA must not. Drop it and lengthen the
+        # key by the same 2 bytes so the enclosing DER lengths stay valid.
+        rsa_spki = bytes.fromhex("300d") + self.RSA_OID + bytes.fromhex("0500" "0382010f00")
+        pq_spki = bytes.fromhex("300b") + self.MLDSA65_OID + bytes.fromhex("0382011100" "0000")
+        assert inter.count(rsa_spki) == 1
+        pq = inter.replace(rsa_spki, pq_spki)
         infos, findings = self._analyze(_leaf_der(_rsa_key()), pq)
         assert len(infos) == 2
         keys = [f.algorithm for f in findings if f.component == TLSInfo.CERT_PUBLIC_KEY]
         assert "ML-DSA-65" in keys
+
+    def test_loadable_pq_key_is_named_by_algorithm(self):
+        mldsa = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.mldsa")
+        from cryptography.exceptions import UnsupportedAlgorithm
+
+        try:
+            key = mldsa.MLDSA65PrivateKey.generate()
+        except UnsupportedAlgorithm:
+            pytest.skip("this cryptography build has no ML-DSA")
+        infos, _ = self._analyze(_leaf_der(key, issuer_key=_rsa_key()))
+        assert infos[0].public_key_algorithm == "ML-DSA-65"
 
     def test_duplicate_cert_assessed_once(self):
         leaf = _leaf_der(_rsa_key())
