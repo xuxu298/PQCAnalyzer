@@ -210,15 +210,16 @@ def test_same_name_different_key_is_not_a_cross_sign(monkeypatch, pki):
     assert {f.risk_level for f in _by_cn(findings)["Test Root"]} == {RiskLevel.HIGH}
 
 
-def test_certificate_notes_do_not_claim_2030_for_every_key(monkeypatch, pki):
-    """NIST IR 8547 ipd: only 112-bit keys are deprecated after 2030; ECDSA P-256 is 2035."""
+def test_certificate_notes_cite_final_nist_ir_8547_dates(monkeypatch, pki):
+    """NIST IR 8547 (final, Oct 2026): 112-bit+ RSA/ECDSA/EdDSA/DH deprecated after 2030, disallowed after 2035."""
     _trust(monkeypatch)
     _, inter, leaf = pki
     _, findings = CertAnalyzer().analyze_chain_bytes([_der(leaf), _der(inter)], source="app:443")
     for f in findings:
-        assert "deprecates it after 2030" not in f.note
+        assert "draft" not in f.note.lower()
         if f.risk_level == RiskLevel.HIGH:
-            assert "after 2035" in f.note and "RSA-2048" in f.note
+            assert "deprecates it after 2030" in f.note
+            assert "disallows it after 2035" in f.note
 
 
 def test_trust_store_falls_back_to_the_os_bundle(monkeypatch):
