@@ -24,7 +24,7 @@ We publish this number instead of turning the gate off, for the same reason we p
 
 What `CI` covers, so the green means something: `pip install -e ".[dev,flow]"` then `pytest` on Python 3.10, 3.11 and 3.12. It excludes tests marked `integration` and the whole `tests/test_reporter` directory.
 
-> **NIST has finalized post-quantum standards. Your TLS, SSH, and VPN are running dead algorithms. This tool tells you exactly what to fix, how long it takes, and how much it costs.**
+> **NIST has finalized post-quantum standards and plans to deprecate RSA and elliptic-curve cryptography after 2030. No known quantum computer can break them today. This tool finds where you still use them and drafts a migration roadmap with cost estimates.**
 
 Scan your infrastructure for quantum-vulnerable cryptography. Get a migration roadmap with cost estimates. Maps findings to NIST FIPS 203/204.
 
@@ -36,7 +36,7 @@ Scan your infrastructure for quantum-vulnerable cryptography. Get a migration ro
 
 ![Scan output](docs/scan_screenshot.png)
 
-Cloudflare and Google now serve hybrid `X25519MLKEM768` (IANA 0x11EC) by default — the scanner detects this via an active TLS 1.3 ClientHello probe and marks those endpoints SAFE. GitHub still negotiates classical `ECDHE`, so it gets flagged `CRITICAL` (harvest-now-decrypt-later exposure) with the NIST FIPS 203 replacement (`ML-KEM-768`) called out. The scan surfaces what's actually on the wire, not what a server *could* support.
+As measured on 2026-12-20 (two runs each), Cloudflare and Google serve hybrid `X25519MLKEM768` (IANA 0x11EC) by default — the scanner detects this via an active TLS 1.3 ClientHello probe and marks those endpoints SAFE. github.com still negotiated classical `ECDHE` in both runs, so it gets flagged `CRITICAL` (harvest-now-decrypt-later exposure) with the NIST FIPS 203 replacement (`ML-KEM-768`) called out. The scan surfaces what's actually on the wire, not what a server *could* support.
 
 ### Flow Analysis (HNDL Radar) in action
 
