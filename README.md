@@ -77,8 +77,8 @@ VPQ Audit: **https://vpqaudit.atkvn.com** · support@atkvn.com
 
 ## Why This Tool?
 
-- **Q-Day is coming** — Quantum computers will break RSA, ECDSA, and DH. NIST has finalized replacement standards (FIPS 203/204). The clock is ticking.
-- **No existing open-source tool does the full picture** — scan + benchmark + roadmap + cost estimation + compliance check, all in one CLI.
+- **The dates are set** — NIST IR 8547 (final, October 2026) deprecates RSA and elliptic-curve algorithms in NIST standards after 2030 and disallows them after 2035. Traffic recorded today could be decrypted later if a large enough quantum computer is built.
+- **One CLI** — scan, benchmark, roadmap, cost estimate and compliance check.
 - **One command to know where you stand** — `pqc-analyzer scan tls yourdomain.com`
 - **Offline-first** — works in air-gapped environments and CI/CD pipelines.
 
@@ -252,7 +252,7 @@ All scan results and roadmaps export as structured JSON via CLI (`-o output.json
 | Level | Description | Action |
 |-------|-------------|--------|
 | CRITICAL | Classical key exchange — exposed to harvest-now-decrypt-later today — or broken even classically (RSA-1024, RC4, MD5…) | Migrate first |
-| HIGH | Quantum-vulnerable authentication you own: certificate keys and signatures (forging needs a quantum computer at connection time) | Plan by 2030–2035 (NIST IR 8547 draft: 2030 for 112-bit keys such as RSA-2048, 2035 for all) |
+| HIGH | Quantum-vulnerable authentication you own: certificate keys and signatures (forging needs a quantum computer at connection time) | Plan by 2030–2035 (NIST IR 8547, October 2026: deprecated after 2030, disallowed after 2035) |
 | MEDIUM | Weak but not broken | Upgrade when convenient |
 | LOW | Acceptable (e.g. AES-128), or a public CA's certificate that the CA migrates | Monitor |
 | SAFE | Post-quantum safe (ML-KEM, ML-DSA, hybrid key exchange) or AES-256 | No action needed |
